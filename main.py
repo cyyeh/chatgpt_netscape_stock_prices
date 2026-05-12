@@ -623,12 +623,19 @@ def render_html(rows: list[tuple[str, float]], meta: dict[str, object]) -> str:
     table {{ border-collapse:collapse; width:100%; margin-top:8px; font-size:13px; }}
     td, th {{ border-bottom:1px solid #eaecf0; text-align:left; padding:7px 6px; }}
     th {{ color:#475467; }}
+    .analysis {{ background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:0 16px 42px rgba(0,0,0,.22); padding:24px 28px; margin-top:16px; line-height:1.85; color:#344054; }}
+    .analysis h2 {{ margin:0 0 12px; font-size:clamp(20px,2.2vw,26px); color:var(--text); font-weight:800; letter-spacing:-.02em; }}
+    .analysis h3 {{ margin:26px 0 10px; font-size:clamp(17px,1.7vw,20px); color:var(--text); font-weight:700; }}
+    .analysis p {{ margin:0 0 14px; }}
+    .analysis ol {{ margin:0 0 14px; padding-left:26px; }}
+    .analysis li {{ margin-bottom:10px; }}
+    .analysis code {{ background:#f2f4f7; padding:2px 6px; border-radius:6px; font-size:13.5px; }}
+    .analysis .conclusion {{ background:#f8faff; border-left:4px solid var(--blue); padding:14px 16px; border-radius:8px; margin:14px 0; }}
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>Nasdaq：Netscape vs ChatGPT 最新走勢</h1>
-    <p class="sub">版本：<code>{e(VERSION)}</code>。這頁是 server 啟動時下載 CSV、Python 讀資料後直接渲染出的靜態 SVG；瀏覽器端沒有 fetch，也不會呼叫 FRED API。</p>
 
     <section class="grid">
       <div class="card"><div class="label">ChatGPT / AI 週期目前漲幅</div><div class="value" style="color:var(--red)">{fmt_pct(latest_ai.pct)}</div><div class="small">{e(ai.start_date)} → {e(latest_ai.date)}，第 {latest_ai.x:,} 個交易日；起點 Nasdaq {fmt_num(ai.base_close)}</div></div>
@@ -641,11 +648,40 @@ def render_html(rows: list[tuple[str, float]], meta: dict[str, object]) -> str:
       {svg}
     </section>
 
+    <section class="analysis">
+      <h2>這張圖在比較什麼？</h2>
+      <p>這張圖的核心邏輯是：把 ChatGPT 視為這一輪 AI 平台週期的「Netscape 時刻」，然後比較兩個科技平台被大眾看見後，Nasdaq 的累計漲幅路徑。</p>
+      <p>它不是在比較 OpenAI 和 Netscape 這兩家公司，也不是在比較產品本身，而是在比較「市場對一個新科技平台的定價反應」。</p>
+
+      <h3>這張圖怎麼做出來的？</h3>
+      <p>大概流程是：</p>
+      <ol>
+        <li><b>選兩個起點。</b>Netscape Navigator 1.0 在 1994 年 12 月推出；ChatGPT 則是 OpenAI 在 2022 年 11 月 30 日發表的研究預覽版。</li>
+        <li><b>把起點當作 0%。</b>從起點之後，每個交易日計算 Nasdaq Composite 的累計漲幅：<br><code>累計漲幅 = 當日 Nasdaq 收盤價 ÷ 起始日 Nasdaq 收盤價 − 1</code></li>
+        <li><b>用「第幾個交易日」對齊。</b>不是拿 1994 年直接比 2022 年，而是拿「Netscape 發布後第 1、2、3……767 個交易日」去比「ChatGPT 發布後第 1、2、3……767 個交易日」。</li>
+        <li><b>圖上的重點。</b>作者想說的是：到了第 767 個交易日，ChatGPT 這一輪後的 Nasdaq 漲幅，和 Netscape 後同樣天數的 Nasdaq 漲幅很接近。藍線後面繼續往 1998、1999 年衝高，是在暗示「如果 AI 週期像當年的網路週期，後面可能還有泡沫式加速」。</li>
+      </ol>
+      <p>也就是說，這張圖背後的敘事是：1994 年 Netscape 讓網際網路變成可投資的主題；2022 年 ChatGPT 讓 AI 變成可投資的主題。</p>
+
+      <h3>我覺得它有意義，但意義有限</h3>
+      <p>我會把它看成一張<b>市場敘事圖</b>，不是一張預測圖。</p>
+      <p>它有意義的地方在於，它提醒我們：重大科技平台轉換常常不是一兩季的行情，而可能變成好幾年的資本市場週期。網路時代如此，AI 也可能如此。Nasdaq Composite 是一個市值加權、包含 3,000 多檔 Nasdaq 上市普通股的指數，所以它常被拿來觀察成長股、科技股與風險偏好的變化。</p>
+      <p>但它不能證明「AI 接下來一定複製 1998–1999 的走勢」。這裡有幾個大問題：</p>
+      <p><b>第一，這是兩個樣本的類比，不是統計證據。</b>只拿 Netscape 和 ChatGPT 兩個事件比較，很容易有事後挑選的問題。市場上還有很多科技事件、產品發布、平台轉換，沒有被放進圖裡。</p>
+      <p><b>第二，起算日非常敏感。</b>例如，FRED 的 Nasdaq Composite 資料顯示，2022 年 11 月 30 日 Nasdaq 收在 11,468.00，而 2025 年 12 月 19 日收在 23,307.62；如果用 ChatGPT 發布當天收盤作基準，累計漲幅和圖上的 111% 不會完全一樣。若改用發布前一日收盤價，結果又會接近很多。這代表這類圖的數字會受「用哪一天、哪個收盤價、是否包含發布當日」影響很大。</p>
+      <p><b>第三，市場上漲不等於由 ChatGPT 單獨造成。</b>2022 年後的 Nasdaq 反彈，還牽涉利率預期、通膨降溫、企業獲利、半導體景氣、雲端資本支出、NVIDIA 與大型科技股估值重評等因素。1990 年代後半的 Nasdaq 也不是只因 Netscape，而是整個網際網路、PC、電信、IPO、資金環境共同推動。</p>
+      <p><b>第四，藍線後半段其實也在提醒風險。</b>1990 年代的 Nasdaq 後來確實加速上漲，到 2000 年 3 月 10 日收在 5,048.62；但 2002 年 10 月 4 日已跌到 1,139.90。也就是說，同一條藍線既可以被解讀成「後面還有大行情」，也可以被解讀成「泡沫末段會很危險」。</p>
+
+      <h3>我的結論</h3>
+      <div class="conclusion"><p style="margin:0;">這張圖<b>有啟發性，但沒有預測力</b>。</p></div>
+      <p>它真正有用的地方是告訴你：市場可能正在把 AI 當成類似 1990 年代網際網路的「平台級變革」來定價。這對理解資金為什麼願意給 AI、半導體、雲端、大型科技股高估值有幫助。</p>
+      <p>但如果有人用這張圖推論「Nasdaq 接下來會像 1998–1999 那樣再暴漲」，那就太過度了。比較好的用法是把它當作一個提醒：AI 週期可能還沒結束，但越像 1990 年代後期，越要同時注意泡沫風險。</p>
+      <p>我會更重視後續幾個指標：AI 相關公司的實際營收是否跟上資本支出、漲勢是否從少數巨頭擴散到更多公司、估值是否靠獲利而不是純粹靠題材支撐、以及市場是否開始出現 1999 年那種 IPO 狂熱與「只要沾 AI 就漲」的現象。</p>
+    </section>
+
     <section class="note">
       {warning_html}
-      <b>資料狀態：</b>{e(cache_text)} 資料來源：<code>{e(meta.get('source'))}</code>；下載時間 UTC：<code>{e(meta.get('downloaded_at_utc') or 'N/A')}</code>；資料範圍：<code>{e(meta.get('first_date'))}</code> → <code>{e(meta.get('last_date'))}</code>；筆數：<code>{int(meta.get('row_count') or len(rows)):,}</code>。<br>
-      <b>更新方式：</b>terminal 按 <code>Ctrl+C</code> 停掉 server，再跑一次 <code>python3 main.py</code>。重新啟動才會重新下載 CSV、重新渲染圖。<br>
-      <b>本機檔案：</b><a href="/{e(CSV_FILE.name)}">下載這次啟動使用的 CSV</a>；<a href="/{e(META_FILE.name)}">查看 metadata JSON</a>；渲染出的 HTML 檔名是 <code>{e(HTML_FILE.name)}</code>。
+      <b>資料狀態：</b>{e(cache_text)} 資料來源：<code>{e(meta.get('source'))}</code>；下載時間 UTC：<code>{e(meta.get('downloaded_at_utc') or 'N/A')}</code>；資料範圍：<code>{e(meta.get('first_date'))}</code> → <code>{e(meta.get('last_date'))}</code>；筆數：<code>{int(meta.get('row_count') or len(rows)):,}</code>。
       <details>
         <summary>最新 5 筆 CSV 資料</summary>
         <table><thead><tr><th>date</th><th>NASDAQCOM close</th></tr></thead><tbody>{tail_trs}</tbody></table>
