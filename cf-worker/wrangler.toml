@@ -1,0 +1,8 @@
+name = "nasdaq-csv-proxy"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+# Optional: pin Worker to a custom domain by uncommenting and editing.
+# routes = [
+#   { pattern = "nasdaq-csv.example.com/*", custom_domain = true },
+# ]

@@ -27,17 +27,29 @@ DEFAULT_PORT = int(os.environ.get("PORT", "8000"))
 APP_JS = ROOT / "static" / "app.js"
 
 
+def worker_url() -> str:
+    """Cloudflare Worker base URL for guaranteed-CORS CSV fetch. Optional."""
+    return os.environ.get("CF_WORKER_URL", "").strip().rstrip("/")
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _esc_attr(s: str) -> str:
+    return (s.replace("&", "&amp;").replace('"', "&quot;")
+             .replace("<", "&lt;").replace(">", "&gt;"))
+
+
 def render_html() -> str:
     app_js = APP_JS.read_text(encoding="utf-8")
+    worker = worker_url()
+    worker_meta = f'\n  <meta name="nasdaq-worker-url" content="{_esc_attr(worker)}">' if worker else ""
     return f'''<!doctype html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">{worker_meta}
   <title>Nasdaq Netscape vs ChatGPT - runtime fetch</title>
   <style>
     :root {{ --bg:#0b1020; --panel:#ffffff; --text:#182033; --muted:#667085; --line:#e6e9f0; --blue:#2f69c8; --red:#e23b3b; --green:#10a46f; --yellow:#a86f00; }}

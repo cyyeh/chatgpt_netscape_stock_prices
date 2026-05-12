@@ -115,13 +115,32 @@ run("renderSvg returns SVG markup with expected anchors", () => {
 });
 
 run("buildSources includes direct + proxied entries", () => {
-  const srcs = app.buildSources();
+  const srcs = app.buildSources("");
   assert.ok(srcs.length >= 6, "source count: " + srcs.length);
   assert.ok(srcs.some((s) => s.url.startsWith("https://fred.stlouisfed.org/")));
   assert.ok(srcs.some((s) => s.url.startsWith("https://stooq.com/")));
   assert.ok(srcs.some((s) => s.url.includes("allorigins.win")));
   assert.ok(srcs.some((s) => s.url.includes("codetabs.com")));
   assert.ok(srcs.some((s) => s.url.includes("corsproxy.io")));
+  // No worker entries when worker URL is empty.
+  assert.ok(!srcs.some((s) => s.name.includes("Cloudflare Worker")));
+});
+
+run("buildSources prepends Cloudflare Worker routes when configured", () => {
+  const srcs = app.buildSources("https://nasdaq-csv-proxy.example.workers.dev");
+  assert.strictEqual(srcs[0].url, "https://nasdaq-csv-proxy.example.workers.dev/fred");
+  assert.strictEqual(srcs[1].url, "https://nasdaq-csv-proxy.example.workers.dev/stooq-ndq");
+  assert.strictEqual(srcs[2].url, "https://nasdaq-csv-proxy.example.workers.dev/stooq-ixic");
+  assert.ok(srcs.length >= 9);
+  // Public proxies remain in chain as ultimate fallback.
+  assert.ok(srcs.some((s) => s.url.includes("allorigins.win")));
+});
+
+run("buildSources strips trailing slash from worker URL", () => {
+  // The renderer already strips it, but be defensive.
+  const srcs = app.buildSources("https://nasdaq-csv-proxy.example.workers.dev/");
+  // Even if a trailing slash slips through, ensure we don't get '//fred'.
+  assert.ok(!srcs[0].url.includes("//fred"));
 });
 
 run("rejects HTML response", () => {

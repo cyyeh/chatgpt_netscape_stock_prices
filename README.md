@@ -40,7 +40,15 @@ Outputs `dist/index.html`. No CSV or metadata is written — the page fetches da
 
 ## Why the CORS proxies?
 
-FRED and Stooq don't send `Access-Control-Allow-Origin`, so a direct browser fetch from a different origin (e.g. GitHub Pages) gets blocked. The page therefore falls back through public CORS proxies that re-emit the CSV with permissive headers. The order is: direct first (in case CORS is ever enabled or the page is opened from an allowed origin), then proxied.
+FRED and Stooq don't send `Access-Control-Allow-Origin`, so a direct browser fetch from a different origin (e.g. GitHub Pages) gets blocked. The page falls back through public CORS proxies that re-emit the CSV with permissive headers.
+
+For a reliable, self-controlled CORS origin you can deploy the tiny **Cloudflare Worker** under `cf-worker/`. It is an allowlist-only proxy (three fixed upstream URLs, edge-cached for 1 hour). After deploy, set `CF_WORKER_URL` in the environment when rendering / building and the Worker's three routes get pushed to the top of the source list automatically. See `cf-worker/README.md` for deploy steps.
+
+Source order (first success wins):
+
+1. Cloudflare Worker routes (only if `CF_WORKER_URL` is set)
+2. Direct FRED / Stooq (in case CORS is ever enabled or the origin is allowed)
+3. FRED / Stooq via public proxies: `api.allorigins.win`, `api.codetabs.com`, `corsproxy.io`
 
 ## Tests
 
@@ -66,5 +74,6 @@ It feeds synthetic FRED- and Stooq-shaped CSVs into the same functions the brows
 | `static/app.js` | Browser code: fetch + parse + series + SVG render |
 | `test_app.js` | Node smoke test for `static/app.js` |
 | `build_static.py` | Static site builder — writes `dist/index.html` and `dist/app.js` |
-| `.github/workflows/pages.yml` | Build + Pages deploy |
+| `cf-worker/` | Optional Cloudflare Worker CORS proxy (see its README) |
+| `.github/workflows/pages.yml` | Build + Pages deploy (forwards `CF_WORKER_URL`) |
 | `.gitignore` | Excludes generated `*.html`, `*.json`, `*.csv` and `dist/` |

@@ -16,22 +16,36 @@
   const NETSCAPE_DISPLAY_END = "2000-03-10";
   const MIN_REQUIRED_ROWS = 6000;
 
-  function buildSources() {
+  function readWorkerUrl() {
+    if (typeof document === "undefined") return "";
+    const meta = document.querySelector('meta[name="nasdaq-worker-url"]');
+    return meta && meta.content ? meta.content.trim().replace(/\/$/, "") : "";
+  }
+
+  function buildSources(workerUrl) {
     const fred = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM";
     const stooqNdq = "https://stooq.com/q/d/l/?s=^ndq&i=d";
     const stooqIxic = "https://stooq.com/q/d/l/?s=^ixic&i=d";
     const enc = encodeURIComponent;
-    return [
-      { name: "FRED NASDAQCOM (direct)", url: fred },
-      { name: "Stooq ^NDQ (direct)", url: stooqNdq },
-      { name: "FRED via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(fred) },
-      { name: "FRED via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(fred) },
-      { name: "FRED via corsproxy.io", url: "https://corsproxy.io/?" + enc(fred) },
-      { name: "Stooq ^NDQ via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(stooqNdq) },
-      { name: "Stooq ^NDQ via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(stooqNdq) },
-      { name: "Stooq ^IXIC via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(stooqIxic) },
-      { name: "Stooq ^IXIC via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(stooqIxic) },
-    ];
+    const list = [];
+
+    const wk = workerUrl ? String(workerUrl).trim().replace(/\/+$/, "") : "";
+    if (wk) {
+      list.push({ name: "Cloudflare Worker /fred", url: wk + "/fred" });
+      list.push({ name: "Cloudflare Worker /stooq-ndq", url: wk + "/stooq-ndq" });
+      list.push({ name: "Cloudflare Worker /stooq-ixic", url: wk + "/stooq-ixic" });
+    }
+
+    list.push({ name: "FRED NASDAQCOM (direct)", url: fred });
+    list.push({ name: "Stooq ^NDQ (direct)", url: stooqNdq });
+    list.push({ name: "FRED via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(fred) });
+    list.push({ name: "FRED via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(fred) });
+    list.push({ name: "FRED via corsproxy.io", url: "https://corsproxy.io/?" + enc(fred) });
+    list.push({ name: "Stooq ^NDQ via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(stooqNdq) });
+    list.push({ name: "Stooq ^NDQ via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(stooqNdq) });
+    list.push({ name: "Stooq ^IXIC via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(stooqIxic) });
+    list.push({ name: "Stooq ^IXIC via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(stooqIxic) });
+    return list;
   }
 
   function escapeHtml(s) {
@@ -331,7 +345,7 @@
     }
 
     async function run() {
-      const sources = buildSources();
+      const sources = buildSources(readWorkerUrl());
       try {
         const { rows, source } = await loadFromAnySource(sources, (src) => {
           const ph = $("chart-placeholder");
@@ -367,6 +381,7 @@
     CHATGPT_START,
     NETSCAPE_DISPLAY_END,
     MIN_REQUIRED_ROWS,
+    readWorkerUrl,
     buildSources,
     parseCsv,
     splitCsvLine,

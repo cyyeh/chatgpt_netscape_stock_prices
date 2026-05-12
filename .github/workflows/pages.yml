@@ -28,6 +28,8 @@ jobs:
 
       - name: Build static site
         run: python3 build_static.py
+        env:
+          CF_WORKER_URL: ${{ vars.CF_WORKER_URL }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
