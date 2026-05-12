@@ -1,0 +1,17 @@
+# Generated artifacts (rebuilt on each run)
+*.html
+*.json
+*.csv
+
+# Build output for GitHub Pages
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.nasdaqcom_curl_download.tmp
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
