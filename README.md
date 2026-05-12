@@ -34,20 +34,37 @@ Outputs `dist/index.html`. No CSV or metadata is written — the page fetches da
 
 ## How it works
 
-1. The page loads with an empty chart shell and embedded JavaScript.
-2. The browser fetches the Nasdaq Composite daily close CSV from FRED, falling back to Stooq if FRED fails.
+1. The page loads with an empty chart shell. JS lives in `static/app.js` (also inlined into the served HTML, so the page works without a separate request).
+2. The browser tries each data source in order until one succeeds: FRED direct, Stooq direct, then FRED/Stooq routed through several CORS proxies (`api.allorigins.win`, `api.codetabs.com`, `corsproxy.io`).
 3. JavaScript parses the CSV, builds two normalized percent-change series (Netscape 1994-12-19 → 2000-03-10, ChatGPT 2022-11-30 → today), and renders the inline SVG chart.
+
+## Why the CORS proxies?
+
+FRED and Stooq don't send `Access-Control-Allow-Origin`, so a direct browser fetch from a different origin (e.g. GitHub Pages) gets blocked. The page therefore falls back through public CORS proxies that re-emit the CSV with permissive headers. The order is: direct first (in case CORS is ever enabled or the page is opened from an allowed origin), then proxied.
+
+## Tests
+
+JS data pipeline (parse, series build, SVG render) has a Node smoke test:
+
+```bash
+node test_app.js
+```
+
+It feeds synthetic FRED- and Stooq-shaped CSVs into the same functions the browser runs.
 
 ## Data sources
 
 - Primary: [FRED NASDAQCOM](https://fred.stlouisfed.org/series/NASDAQCOM)
 - Fallback: Stooq Nasdaq Composite CSV (`^NDQ`, `^IXIC`)
+- CORS routing: `api.allorigins.win`, `api.codetabs.com`, `corsproxy.io`
 
 ## Files
 
 | Path | Purpose |
 | --- | --- |
-| `main.py` | Local server: serves the static HTML shell on `:8000` |
-| `build_static.py` | Static site builder for GitHub Pages — writes `dist/index.html` |
+| `main.py` | Local server: serves the static HTML shell + `/app.js` on `:8000` |
+| `static/app.js` | Browser code: fetch + parse + series + SVG render |
+| `test_app.js` | Node smoke test for `static/app.js` |
+| `build_static.py` | Static site builder — writes `dist/index.html` and `dist/app.js` |
 | `.github/workflows/pages.yml` | Build + Pages deploy |
 | `.gitignore` | Excludes generated `*.html`, `*.json`, `*.csv` and `dist/` |
