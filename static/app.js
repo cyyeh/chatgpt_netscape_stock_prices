@@ -17,20 +17,8 @@
   const MIN_REQUIRED_ROWS = 6000;
 
   function buildSources() {
-    const fred = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM";
-    const stooqNdq = "https://stooq.com/q/d/l/?s=^ndq&i=d";
-    const stooqIxic = "https://stooq.com/q/d/l/?s=^ixic&i=d";
-    const enc = encodeURIComponent;
     return [
-      { name: "FRED NASDAQCOM (direct)", url: fred },
-      { name: "Stooq ^NDQ (direct)", url: stooqNdq },
-      { name: "FRED via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(fred) },
-      { name: "FRED via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(fred) },
-      { name: "FRED via corsproxy.io", url: "https://corsproxy.io/?" + enc(fred) },
-      { name: "Stooq ^NDQ via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(stooqNdq) },
-      { name: "Stooq ^NDQ via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(stooqNdq) },
-      { name: "Stooq ^IXIC via api.allorigins.win", url: "https://api.allorigins.win/raw?url=" + enc(stooqIxic) },
-      { name: "Stooq ^IXIC via api.codetabs.com", url: "https://api.codetabs.com/v1/proxy?quest=" + enc(stooqIxic) },
+      { name: "Bundled FRED NASDAQCOM", url: "./nasdaqcom.csv" },
     ];
   }
 
@@ -318,12 +306,12 @@
       $("gap-meta").textContent = gap === null ? "—" : ("AI 目前 " + (gap >= 0 ? "高於" : "低於") + " Netscape 同期。");
     }
 
-    function updateDataNote(rows, sourceName, fetchedAt) {
+    function updateDataNote(rows, sourceName, loadedAt) {
       const first = rows[0][0], last = rows[rows.length - 1][0];
       $("latest-date").textContent = last;
       $("latest-close").textContent = "最新 Nasdaq close：" + fmtNum(rows[rows.length - 1][1]);
       $("data-meta").innerHTML =
-        "資料來源：<code>" + escapeHtml(sourceName) + "</code>；抓取時間 UTC：<code>" + escapeHtml(fetchedAt) +
+        "資料來源：<code>" + escapeHtml(sourceName) + "</code>；頁面載入時間 UTC：<code>" + escapeHtml(loadedAt) +
         "</code>；資料範圍：<code>" + escapeHtml(first) + "</code> → <code>" + escapeHtml(last) +
         "</code>；筆數：<code>" + rows.length.toLocaleString() + "</code>。";
       const tail = rows.slice(-5);

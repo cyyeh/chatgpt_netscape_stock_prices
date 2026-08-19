@@ -114,14 +114,11 @@ run("renderSvg returns SVG markup with expected anchors", () => {
   assert.strictEqual(out.latestAi.x, ai.points[ai.points.length - 1].x);
 });
 
-run("buildSources includes direct + proxied entries", () => {
+run("buildSources uses the bundled same-origin CSV", () => {
   const srcs = app.buildSources();
-  assert.ok(srcs.length >= 6, "source count: " + srcs.length);
-  assert.ok(srcs.some((s) => s.url.startsWith("https://fred.stlouisfed.org/")));
-  assert.ok(srcs.some((s) => s.url.startsWith("https://stooq.com/")));
-  assert.ok(srcs.some((s) => s.url.includes("allorigins.win")));
-  assert.ok(srcs.some((s) => s.url.includes("codetabs.com")));
-  assert.ok(srcs.some((s) => s.url.includes("corsproxy.io")));
+  assert.deepStrictEqual(srcs, [
+    { name: "Bundled FRED NASDAQCOM", url: "./nasdaqcom.csv" },
+  ]);
 });
 
 run("rejects HTML response", () => {

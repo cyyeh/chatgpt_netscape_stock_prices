@@ -2,9 +2,9 @@
 """
 main.py
 
-Serves a static HTML shell. The browser fetches the Nasdaq Composite CSV
-at page load (via FRED or Stooq, falling back through CORS proxies),
-parses it client-side, and renders the chart. Nothing is prebuilt.
+Downloads the Nasdaq Composite CSV at startup and serves it from the same
+origin as the HTML shell. The browser parses it client-side and renders
+the chart without depending on third-party CORS proxies.
 
 Usage:
   python3 main.py
@@ -21,7 +21,9 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "runtime-fetch-2026-05-12"
+from nasdaq_data import download_nasdaq_csv
+
+VERSION = "same-origin-data-2026-08-20"
 ROOT = Path(__file__).resolve().parent
 DEFAULT_PORT = int(os.environ.get("PORT", "8000"))
 APP_JS = ROOT / "static" / "app.js"
@@ -38,7 +40,7 @@ def render_html() -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nasdaq Netscape vs ChatGPT - runtime fetch</title>
+  <title>Nasdaq Netscape vs ChatGPT</title>
   <style>
     :root {{ --bg:#0b1020; --panel:#ffffff; --text:#182033; --muted:#667085; --line:#e6e9f0; --blue:#2f69c8; --red:#e23b3b; --green:#10a46f; --yellow:#a86f00; }}
     * {{ box-sizing:border-box; }}
@@ -88,7 +90,7 @@ def render_html() -> str:
     </section>
 
     <section class="chart" id="chart">
-      <div class="placeholder" id="chart-placeholder">下載 Nasdaq Composite CSV…</div>
+      <div class="placeholder" id="chart-placeholder">載入 Nasdaq Composite CSV…</div>
     </section>
 
     <section class="analysis">
@@ -123,7 +125,7 @@ def render_html() -> str:
     </section>
 
     <section class="note">
-      <b>資料狀態：</b><span id="data-status">瀏覽器在頁面載入時即時抓取 CSV（FRED / Stooq；若 CORS 失敗會自動透過 CORS proxy 重試），未做預先建構。</span>
+      <b>資料狀態：</b><span id="data-status">CSV 由伺服器端向 FRED 抓取，再從本站同網域提供給瀏覽器，避免第三方 CORS proxy 失效。</span>
       <div id="data-meta" class="small" style="margin-top:6px;"></div>
       <details>
         <summary>最新 5 筆 CSV 資料</summary>
@@ -140,6 +142,8 @@ def render_html() -> str:
 
 
 class StaticHandler(BaseHTTPRequestHandler):
+    csv_bytes = b""
+
     def log_message(self, fmt: str, *args: object) -> None:
         if self.path.startswith("/.well-known/") or self.path == "/favicon.ico":
             return
@@ -160,6 +164,16 @@ class StaticHandler(BaseHTTPRequestHandler):
             body = APP_JS.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == "/nasdaqcom.csv":
+            body = self.csv_bytes
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -197,8 +211,10 @@ def choose_port() -> int:
 
 def main() -> None:
     port = choose_port()
+    print("Downloading and validating FRED NASDAQCOM CSV...")
+    StaticHandler.csv_bytes = download_nasdaq_csv()
     server = ThreadingHTTPServer(("127.0.0.1", port), StaticHandler)
-    print("Nasdaq runtime-fetch server is running.")
+    print("Nasdaq same-origin data server is running.")
     print(f"Version: {VERSION}")
     print(f"Open:    http://127.0.0.1:{port}/")
     print(f"Started: {now_iso()}")
